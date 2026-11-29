@@ -1,0 +1,20 @@
+# ╔═════════════════════════════╗
+# ║           General           ║
+# ╚═════════════════════════════╝
+general:
+  # Whether PlaytimeCommand should check for updates on server startup (recommended).
+  # This does not send any personally identifiable information - it simply retrieves the latest version number from Github.
+  checkForUpdates: true
+
+# ╔═════════════════════════════╗
+# ║         Leaderboard         ║
+# ╚═════════════════════════════╝
+leaderboard:
+  enable: true
+
+  # Amount of players you wish to be displayed on each leaderboard page
+  playersPerPage: 10
+
+  # Amount of time (in milliseconds) you want the leaderboard to be cached
+  cacheDuration: 2000
+

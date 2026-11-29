@@ -30,3 +30,13 @@ subprojects {
         withSourcesJar()
     }
 }
+
+project(':common') {
+    repositories {
+        mavenCentral()
+    }
+
+    dependencies {
+        implementation 'org.yaml:snakeyaml:2.7'
+    }
+}

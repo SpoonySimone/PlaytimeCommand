@@ -11,6 +11,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
@@ -40,6 +41,9 @@ public class RootCommand {
                                 .executes(AboutCommand::execute))
                         .then(Commands.literal("--help")
                                 .executes(HelpCommand::execute))
+                        .then(Commands.literal("--reload")
+                                .requires(source -> source.getSender() instanceof ConsoleCommandSender || source.getSender().isOp())
+                                .executes(ReloadCommand::execute))
                         .build(),
                 "See your playtime or other players' playtime"
         );

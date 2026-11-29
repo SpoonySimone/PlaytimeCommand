@@ -20,13 +20,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import static me.spoony.playtimecommand.PlaytimeCommandPlugin.config;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class TopCommand {
     private static final Logger LOGGER = LoggerFactory.getLogger(TopCommand.class);
 
-    private static final int PLAYERS_PER_PAGE = 10;
-    private static final long CACHE_DURATION_MS = 2000; // 2 seconds
+    private static final int PLAYERS_PER_PAGE = config.leaderboard.playersPerPage;
+    private static final long CACHE_DURATION_MS = config.leaderboard.cacheDuration;
     private static final long LOADING_MESSAGE_DELAY_MS = 500;
 
     private static List<PlayerPlaytime> cachedPlayerList = null;
@@ -62,8 +63,7 @@ public class TopCommand {
                 if (isCalculating) {
                     Bukkit.getScheduler().runTask(PlaytimeCommandPlugin.getInstance(), () -> {
                         for (PendingRequest req : pendingRequests) {
-                            req.sender().sendMessage(Component.text("Calculating playtime leaderboard...")
-                                    .color(NamedTextColor.YELLOW));
+                            req.sender().sendMessage(Component.text("Calculating playtime leaderboard...").color(NamedTextColor.YELLOW));
                         }
                     });
                 }
@@ -93,8 +93,7 @@ public class TopCommand {
                 Bukkit.getScheduler().runTask(PlaytimeCommandPlugin.getInstance(), () -> {
                     isCalculating = false;
                     for (PendingRequest req : pendingRequests) {
-                        req.sender().sendMessage(Component.text("An error occurred while calculating the leaderboard!")
-                                .color(NamedTextColor.RED));
+                        req.sender().sendMessage(Component.text("An error occurred while calculating the leaderboard!").color(NamedTextColor.RED));
                     }
                     pendingRequests.clear();
                 });
@@ -132,8 +131,7 @@ public class TopCommand {
         // build the leaderboard message
         // header
         TextComponent.Builder leaderboard = Component.text()
-                .append(Component.text("━━━━━━ Playtime Leaderboard ━━━━━━")
-                        .color(NamedTextColor.GOLD))
+                .append(Component.text("━━━━━━ Playtime Leaderboard ━━━━━━").color(NamedTextColor.GOLD))
                 .append(Component.newline());
 
         for (int i = startIndex; i < endIndex; i++) {
@@ -165,9 +163,7 @@ public class TopCommand {
         if (totalPages > 1) {
             leaderboard.append(Component.newline());
 
-            TextComponent.Builder navigation = Component.text()
-                    .append(Component.text("━━━━")
-                            .color(NamedTextColor.GOLD));
+            TextComponent.Builder navigation = Component.text().append(Component.text("━━━━").color(NamedTextColor.GOLD));
 
             // add buttons
             // previous page button

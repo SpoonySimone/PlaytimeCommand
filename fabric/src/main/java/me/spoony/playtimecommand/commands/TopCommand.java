@@ -16,13 +16,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import static me.spoony.playtimecommand.PlaytimeCommand.config;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class TopCommand {
     private static final Logger LOGGER = LoggerFactory.getLogger("Playtime Command");
 
-    private static final int PLAYERS_PER_PAGE = 10;
-    private static final long CACHE_DURATION_MS = 2000; // 2 seconds
+    private static final int PLAYERS_PER_PAGE = config.leaderboard.playersPerPage;
+    private static final long CACHE_DURATION_MS = config.leaderboard.cacheDuration;
     private static final long LOADING_MESSAGE_DELAY_MS = 500;
 
     private static List<PlayerPlaytime> cachedPlayerList = null;
@@ -60,8 +61,7 @@ public class TopCommand {
                 if (isCalculating) {
                     server.execute(() -> {
                         for (PendingRequest req : pendingRequests) {
-                            req.source().sendSuccess(() -> Component.literal("Calculating playtime leaderboard...")
-                                    .withStyle(ChatFormatting.YELLOW), false);
+                            req.source().sendSuccess(() -> Component.literal("Calculating playtime leaderboard...").withStyle(ChatFormatting.YELLOW), false);
                         }
                     });
                 }
@@ -165,8 +165,7 @@ public class TopCommand {
         if (totalPages > 1) {
             leaderboard.append(Component.literal("\n"));
 
-            MutableComponent navigation = Component.literal("━━━━")
-                    .withStyle(ChatFormatting.GOLD);
+            MutableComponent navigation = Component.literal("━━━━").withStyle(ChatFormatting.GOLD);
 
             // add buttons
             // previous page button

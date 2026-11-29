@@ -9,6 +9,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
@@ -16,11 +17,9 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class RootCommand {
 
     //only suggest online players
-    private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> {
-        return SharedSuggestionProvider.suggest(
-                context.getSource().getServer().getPlayerNames(), builder
-        );
-    };
+    private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> SharedSuggestionProvider.suggest(
+            context.getSource().getServer().getPlayerNames(), builder
+    );
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 net.minecraft.commands.CommandBuildContext registryAccess,
@@ -37,7 +36,10 @@ public class RootCommand {
                 .then(Commands.literal("--about")
                         .executes(AboutCommand::execute))
                 .then(Commands.literal("--help")
-                        .executes(HelpCommand::execute)));
+                        .executes(HelpCommand::execute))
+                .then(Commands.literal("--reload")
+                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                        .executes(ReloadCommand::execute)));
     }
 
     private static int execute(CommandContext<CommandSourceStack> context) {
