@@ -17,9 +17,15 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class RootCommand {
 
     //only suggest online players
-    private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> SharedSuggestionProvider.suggest(
-            context.getSource().getServer().getPlayerNames(), builder
-    );
+    private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> {
+
+        //suggest a fake --reload player (which is a non-registered command)
+        if (context.getSource().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+            builder.suggest("--reload");
+        }
+
+        return SharedSuggestionProvider.suggest(context.getSource().getServer().getPlayerNames(), builder);
+    };
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 net.minecraft.commands.CommandBuildContext registryAccess,
@@ -36,10 +42,7 @@ public class RootCommand {
                 .then(Commands.literal("--about")
                         .executes(AboutCommand::execute))
                 .then(Commands.literal("--help")
-                        .executes(HelpCommand::execute))
-                .then(Commands.literal("--reload")
-                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                        .executes(ReloadCommand::execute)));
+                        .executes(HelpCommand::execute)));
     }
 
     private static int execute(CommandContext<CommandSourceStack> context) {
@@ -66,6 +69,16 @@ public class RootCommand {
         try {
             String playerName = StringArgumentType.getString(context, "player");
             ServerPlayer targetPlayer = source.getServer().getPlayerList().getPlayerByName(playerName);
+
+            // intercept fake --reload player
+            if (playerName.equals("--reload")) {
+                if (!source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+                    source.sendFailure(Component.literal("You do not have permission to do this!"));
+                    return 0;
+                }
+
+                return ReloadCommand.execute(context);
+            }
 
             if (targetPlayer == null) {
                 source.sendFailure(Component.literal("Player '" + playerName + "' not found!"));
