@@ -20,6 +20,7 @@ public class HelpCommand {
                                 .withClickEvent(new ClickEvent.RunCommand("/playtime"))
                                 .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to run /playtime").withStyle(ChatFormatting.GREEN))))
                         .append(Component.literal(" - See your own playtime\n").withStyle(ChatFormatting.GOLD)))
+                // main cmd with username argument
                 .append(Component.literal("/playtime ").withStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)
                                 .withClickEvent(new ClickEvent.SuggestCommand("/playtime "))
                                 .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to fill /playtime").withStyle(ChatFormatting.GREEN))))
