@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.spoony.playtimecommand.PlaytimeCommandPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -13,6 +14,8 @@ import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
+
+import java.util.UUID;
 
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
@@ -57,7 +60,10 @@ public class RootCommand {
             return 0;
         }
 
-        return printPlaytime(player, sender, true);
+        int playtimeTicks = player.getStatistic(Statistic.PLAY_ONE_MINUTE);
+        String playerName = player.getName();
+
+        return printPlaytime(playerName, playtimeTicks, sender, true);
     }
 
     private static int executeOtherPlayer(CommandContext<CommandSourceStack> context) {
@@ -65,27 +71,38 @@ public class RootCommand {
 
         try {
             String playerName = StringArgumentType.getString(context, "player");
-            OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayerIfCached(playerName);
 
-            if (targetPlayer == null) {
+            if (PlaytimeCommandPlugin.playerCache == null) {
+                sender.sendMessage(Component.text("Player cache is unavailable!").color(NamedTextColor.RED));
+                return 0;
+            }
+
+            UUID targetPlayerUUID = PlaytimeCommandPlugin.playerCache.getUUID(playerName);
+
+            if (targetPlayerUUID == null) {
                 sender.sendMessage(Component.text("Player '" + playerName + "' not found!").color(NamedTextColor.RED));
                 return 0;
             }
 
-            boolean isSelf = (sender instanceof Player selfPlayer) && selfPlayer.equals(targetPlayer);
-            return printPlaytime(targetPlayer, sender, isSelf);
+            OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayer(targetPlayerUUID);
+
+            String targetPlayerName = PlaytimeCommandPlugin.playerCache.getName(playerName);
+            int playtimeTicks = targetPlayer.getStatistic(Statistic.PLAY_ONE_MINUTE);
+
+            boolean isSelf = sender instanceof Player selfPlayer && selfPlayer.getUniqueId().equals(targetPlayerUUID);
+
+            return printPlaytime(targetPlayerName, playtimeTicks, sender, isSelf);
         } catch (Exception e) {
             sender.sendMessage(Component.text("An error occurred while executing the command!").color(NamedTextColor.RED));
             return 0;
         }
     }
 
-    private static int printPlaytime(OfflinePlayer player, CommandSender source, boolean isSelf) {
-        int playtimeTicks = player.getStatistic(Statistic.PLAY_ONE_MINUTE);
+    private static int printPlaytime(String playerName, int playtimeTicks, CommandSender source, boolean isSelf) {
         String formattedTime = formatPlaytime(playtimeTicks);
 
         Component message = Component.text()
-                .append(Component.text(isSelf ? "Your playtime is " : player.getName() + "'s playtime is ")
+                .append(Component.text(isSelf ? "Your playtime is " : playerName + "'s playtime is ")
                         .color(NamedTextColor.GOLD))
                 .append(Component.text(formattedTime)
                         .color(NamedTextColor.GOLD)

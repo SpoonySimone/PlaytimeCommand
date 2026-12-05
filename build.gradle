@@ -38,5 +38,6 @@ project(':common') {
 
     dependencies {
         implementation 'org.yaml:snakeyaml:2.7'
+        compileOnly 'com.google.code.gson:gson:2.13.2'
     }
 }

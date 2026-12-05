@@ -19,11 +19,9 @@ public class ReloadCommand {
             PlaytimeCommandPlugin.config = PlaytimeCommandPlugin.configManager.load();
 
             sender.sendMessage(Component.text("Configuration reloaded successfully!").color(NamedTextColor.GREEN));
-
             return 1;
         } catch (IOException e) {
             sender.sendMessage(Component.text("Failed to reload configuration: " + e.getMessage()).color(NamedTextColor.RED));
-
             return 0;
         }
     }
