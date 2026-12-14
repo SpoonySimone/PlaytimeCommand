@@ -22,10 +22,7 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class TopCommand {
     private static final Logger LOGGER = LoggerFactory.getLogger("Playtime Command");
 
-    private static final int PLAYERS_PER_PAGE = config.leaderboard.playersPerPage;
-    private static final long CACHE_DURATION_MS = config.leaderboard.cacheDuration;
     private static final long LOADING_MESSAGE_DELAY_MS = 500;
-
     private static List<PlayerPlaytime> cachedPlayerList = null;
     private static long lastCacheTime = 0;
     private static boolean isCalculating = false;
@@ -41,7 +38,7 @@ public class TopCommand {
         } catch (IllegalArgumentException ignored) {}
 
         final int requestedPage = page;
-        if (cachedPlayerList != null && (System.currentTimeMillis() - lastCacheTime) < CACHE_DURATION_MS) {
+        if (cachedPlayerList != null && (System.currentTimeMillis() - lastCacheTime) < config.leaderboard.cacheDuration) {
             Component leaderboard = buildLeaderboardPage(cachedPlayerList, requestedPage);
             source.sendSuccess(() -> leaderboard, false);
             return 1;
@@ -112,7 +109,7 @@ public class TopCommand {
 
     private static Component buildLeaderboardPage(List<PlayerPlaytime> playerList, int page) {
         int totalPlayers = playerList.size();
-        int totalPages = (int) Math.ceil((double) totalPlayers / PLAYERS_PER_PAGE);
+        int totalPages = (int) Math.ceil((double) totalPlayers / config.leaderboard.playersPerPage);
 
         // validate page number
         if (page < 1) {
@@ -124,8 +121,8 @@ public class TopCommand {
 
         final int finalPage = page;
 
-        int startIndex = (finalPage - 1) * PLAYERS_PER_PAGE;
-        int endIndex = Math.min(startIndex + PLAYERS_PER_PAGE, totalPlayers);
+        int startIndex = (finalPage - 1) * config.leaderboard.playersPerPage;
+        int endIndex = Math.min(startIndex + config.leaderboard.playersPerPage, totalPlayers);
 
         // build the leaderboard message
         // header
