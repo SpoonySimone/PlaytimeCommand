@@ -1,5 +1,6 @@
 package me.spoony.playtimecommand;
 
+import me.spoony.playtimecommand.commands.TopCommand;
 import me.spoony.playtimecommand.utils.ConfigManager;
 import me.spoony.playtimecommand.commands.RootCommand;
 import me.spoony.playtimecommand.utils.PlayerCache;
@@ -60,6 +61,9 @@ public class PlaytimeCommand implements ModInitializer {
             });
 
             ServerPlayerEvents.JOIN.register(player -> {
+                // make sure leaderboard cached entry (offline) gets deleted
+                TopCommand.invalidateOfflinePlayer(player.getUUID());
+
                 String username = player.getScoreboardName();
 
                 if (player.getUUID().equals(playerCache.getUUID(username))) {

@@ -2,18 +2,21 @@ package me.spoony.playtimecommand.commands;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import me.spoony.playtimecommand.PlaytimeCommand;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.nio.file.Path;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 import static me.spoony.playtimecommand.PlaytimeCommand.config;
@@ -24,6 +27,7 @@ public class TopCommand {
 
     private static final long LOADING_MESSAGE_DELAY_MS = 500;
     private static List<PlayerPlaytime> cachedPlayerList = null;
+    private static final Map<UUID, Integer> offlinePlayerCache = new HashMap<>();
     private static long lastCacheTime = 0;
     private static boolean isCalculating = false;
     private static final List<PendingRequest> pendingRequests = new ArrayList<>();
@@ -100,11 +104,60 @@ public class TopCommand {
     }
 
     private static List<PlayerPlaytime> snapshotPlayerData(CommandSourceStack source) {
-        return source.getServer().getPlayerList().getPlayers().stream()
-                .map(player -> new PlayerPlaytime(
-                        player.getScoreboardName(),
-                        player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME))))
-                .toList();
+        MinecraftServer server = source.getServer();
+
+        List<PlayerPlaytime> playerList = new ArrayList<>();
+        Set<UUID> onlinePlayers = new HashSet<>();
+
+        // retrieve online players
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            onlinePlayers.add(player.getUUID());
+
+            playerList.add(new PlayerPlaytime(
+                    player.getScoreboardName(),
+                    player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME))
+            ));
+        }
+
+        // skip offline players if disabled or player cache is unavailable
+        if (!config.leaderboard.includeOfflinePlayers || PlaytimeCommand.playerCache == null) {
+            return playerList;
+        }
+
+        // retrieve offline players
+        for (Map.Entry<String, UUID> entry : PlaytimeCommand.playerCache.getPlayers().entrySet()) {
+            UUID playerUUID = entry.getValue();
+
+            if (playerUUID == null || onlinePlayers.contains(playerUUID)) {
+                continue;
+            }
+
+            int playtimeTicks = getOfflinePlaytime(server, server.getWorldPath(LevelResource.PLAYER_STATS_DIR), playerUUID);
+
+            playerList.add(new PlayerPlaytime(entry.getKey(), playtimeTicks));
+        }
+
+        return playerList;
+    }
+
+    private static int getOfflinePlaytime(MinecraftServer server, Path statsDirectory, UUID playerUUID) {
+        Integer cached = offlinePlayerCache.get(playerUUID);
+
+        if (cached != null) {
+            return cached;
+        }
+
+        Path statsPath = statsDirectory.resolve(playerUUID + ".json");
+        ServerStatsCounter statsFile = new ServerStatsCounter(server, statsPath);
+        int playtimeTicks = statsFile.getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
+
+        offlinePlayerCache.put(playerUUID, playtimeTicks);
+
+        return playtimeTicks;
+    }
+
+    public static void invalidateOfflinePlayer(UUID playerUUID) {
+        offlinePlayerCache.remove(playerUUID);
     }
 
     private static Component buildLeaderboardPage(List<PlayerPlaytime> playerList, int page) {

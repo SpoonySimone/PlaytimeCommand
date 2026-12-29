@@ -13,5 +13,9 @@ leaderboard:
   # Amount of players you wish to be displayed on each leaderboard page
   playersPerPage: 10
 
-  # Amount of time (in milliseconds) you want the leaderboard to be cached
+  # Amount of time (in milliseconds) you want online players' playtime to be cached
+  # Set to '0' for no cache
   cacheDuration: 2000
+
+  # Whether offline players should be included in the leaderboard
+  includeOfflinePlayers: false

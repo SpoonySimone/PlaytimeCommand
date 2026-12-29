@@ -26,6 +26,7 @@ public class ConfigManager {
         public static class Leaderboard {
             public int playersPerPage = 10;
             public long cacheDuration = 2000;
+            public boolean includeOfflinePlayers = false;
         }
     }
 

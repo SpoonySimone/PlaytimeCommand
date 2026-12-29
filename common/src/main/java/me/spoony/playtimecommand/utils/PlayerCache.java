@@ -16,6 +16,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -112,6 +113,10 @@ public class PlayerCache {
         } else {
             return null;
         }
+    }
+
+    public Map<String, UUID> getPlayers() {
+        return new TreeMap<>(players);
     }
 
     public boolean importUserCache(Path userCachePath) throws IOException {

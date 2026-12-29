@@ -10,14 +10,14 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 import static me.spoony.playtimecommand.PlaytimeCommandPlugin.config;
@@ -28,6 +28,7 @@ public class TopCommand {
 
     private static final long LOADING_MESSAGE_DELAY_MS = 500;
     private static List<PlayerPlaytime> cachedPlayerList = null;
+    private static final Map<UUID, Integer> offlinePlayerCache = new HashMap<>();
     private static long lastCacheTime = 0;
     private static boolean isCalculating = false;
     private static final List<PendingRequest> pendingRequests = new ArrayList<>();
@@ -101,11 +102,57 @@ public class TopCommand {
     }
 
     private static List<PlayerPlaytime> snapshotPlayerData(CommandSender sender) {
-        return sender.getServer().getOnlinePlayers().stream()
-                .map(player -> new PlayerPlaytime(
-                        player.getName(),
-                        player.getStatistic(Statistic.PLAY_ONE_MINUTE)))
-                .toList();
+        List<PlayerPlaytime> playerList = new ArrayList<>();
+        Set<UUID> onlinePlayers = new HashSet<>();
+
+        // retrieve online players
+        for (Player player : sender.getServer().getOnlinePlayers()) {
+            onlinePlayers.add(player.getUniqueId());
+
+            playerList.add(new PlayerPlaytime(
+                    player.getName(),
+                    player.getStatistic(Statistic.PLAY_ONE_MINUTE)
+            ));
+        }
+
+        // skip offline players if disabled or the player cache is unavailable
+        if (!config.leaderboard.includeOfflinePlayers || PlaytimeCommandPlugin.playerCache == null) {
+            return playerList;
+        }
+
+        // retrieve offline players
+        for (Map.Entry<String, UUID> entry : PlaytimeCommandPlugin.playerCache.getPlayers().entrySet()) {
+            UUID playerUUID = entry.getValue();
+
+            if (playerUUID == null || onlinePlayers.contains(playerUUID)) {
+                continue;
+            }
+
+            int playtimeTicks = getOfflinePlaytime(sender, playerUUID);
+
+            playerList.add(new PlayerPlaytime(entry.getKey(), playtimeTicks));
+        }
+
+        return playerList;
+    }
+
+    private static int getOfflinePlaytime(CommandSender sender, UUID playerUUID) {
+        Integer cached = offlinePlayerCache.get(playerUUID);
+
+        if (cached != null) {
+            return cached;
+        }
+
+        OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayer(playerUUID);
+        int playtimeTicks = targetPlayer.getStatistic(Statistic.PLAY_ONE_MINUTE);
+
+        offlinePlayerCache.put(playerUUID, playtimeTicks);
+
+        return playtimeTicks;
+    }
+
+    public static void invalidateOfflinePlayer(UUID playerUUID) {
+        offlinePlayerCache.remove(playerUUID);
     }
 
     private static Component buildLeaderboardPage(List<PlayerPlaytime> playerList, int page) {

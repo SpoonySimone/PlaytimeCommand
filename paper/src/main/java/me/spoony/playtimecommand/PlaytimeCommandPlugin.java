@@ -2,6 +2,7 @@ package me.spoony.playtimecommand;
 
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import me.spoony.playtimecommand.commands.TopCommand;
 import me.spoony.playtimecommand.utils.ConfigManager;
 import me.spoony.playtimecommand.commands.RootCommand;
 import me.spoony.playtimecommand.utils.PlayerCache;
@@ -98,9 +99,8 @@ public class PlaytimeCommandPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        if (playerCache == null) {
-            return;
-        }
+        // make sure leaderboard cached entry (offline) gets deleted
+        TopCommand.invalidateOfflinePlayer(event.getPlayer().getUniqueId());
 
         String username = event.getPlayer().getName();
 
