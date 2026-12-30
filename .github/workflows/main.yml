@@ -3,7 +3,7 @@ name: Java CI with Gradle
 on:
   push:
     branches:
-      - feature/2.0.0
+      - main
   workflow_dispatch:
 
 jobs:
