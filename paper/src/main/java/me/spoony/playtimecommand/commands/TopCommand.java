@@ -155,6 +155,11 @@ public class TopCommand {
         offlinePlayerCache.remove(playerUUID);
     }
 
+    public static void invalidateLeaderboardCache() {
+        cachedPlayerList = null;
+        lastCacheTime = 0;
+    }
+
     private static Component buildLeaderboardPage(List<PlayerPlaytime> playerList, int page) {
         int totalPlayers = playerList.size();
         int totalPages = (int) Math.ceil((double) totalPlayers / config.leaderboard.playersPerPage);

@@ -19,7 +19,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.UUID;
 
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;

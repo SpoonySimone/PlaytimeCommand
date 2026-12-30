@@ -16,6 +16,7 @@ public class ReloadCommand {
 
         try {
             PlaytimeCommand.config = PlaytimeCommand.configManager.load();
+            TopCommand.invalidateLeaderboardCache();
 
             source.sendSuccess(() -> Component.literal("Configuration reloaded successfully!").withStyle(Style.EMPTY.withColor(ChatFormatting.GREEN)), false);
 

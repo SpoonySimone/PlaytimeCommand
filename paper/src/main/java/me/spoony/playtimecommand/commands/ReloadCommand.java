@@ -17,6 +17,7 @@ public class ReloadCommand {
 
         try {
             PlaytimeCommandPlugin.config = PlaytimeCommandPlugin.configManager.load();
+            TopCommand.invalidateLeaderboardCache();
 
             sender.sendMessage(Component.text("Configuration reloaded successfully!").color(NamedTextColor.GREEN));
             return 1;
