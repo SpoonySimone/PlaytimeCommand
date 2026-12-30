@@ -1,51 +1,54 @@
 package me.spoony.playtimecommand.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import me.spoony.playtimecommand.PlaytimeCommand;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.UUID;
 
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class RootCommand {
 
-    //only suggest online players
-    private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> {
+    // only suggest online players
+    private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = SuggestionProviders.serverOnly(
+            (server, context, builder) -> {
+                // suggest a fake --reload player (which is a non-registered command)
+                if (context.getSource().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+                    builder.suggest("--reload");
+                }
 
-        //suggest a fake --reload player (which is a non-registered command)
-        if (context.getSource().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-            builder.suggest("--reload");
-        }
-
-        return SharedSuggestionProvider.suggest(context.getSource().getServer().getPlayerNames(), builder);
-    };
+                return SuggestionContext.suggest(server.getPlayerNames(), builder);
+            }
+    );
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 net.minecraft.commands.CommandBuildContext registryAccess,
                                 Commands.CommandSelection environment) {
         dispatcher.register(Commands.literal("playtime")
                 .executes(RootCommand::execute)
-                .then(Commands.argument("player", StringArgumentType.word())
+                .then(Commands.argument("player", StringArgument.word())
                         .suggests(ONLINE_PLAYERS)
                         .executes(RootCommand::executeOtherPlayer))
                 .then(Commands.literal("--top")
                         .executes(TopCommand::execute)
-                        .then(Commands.argument("page", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                        .then(Commands.argument("page", IntegerArgument.integer(1))
                                 .executes(TopCommand::execute)))
                 .then(Commands.literal("--about")
                         .executes(AboutCommand::execute))
@@ -78,9 +81,9 @@ public class RootCommand {
         CommandSourceStack source = context.getSource();
 
         try {
-            String playerName = StringArgumentType.getString(context, "player");
+            String playerName = StringArgument.getString(context, "player");
             int playtimeTicks;
-            String targetPlayerName = playerName;
+            String targetPlayerName;
 
             // intercept fake --reload player
             if (playerName.equals("--reload")) {

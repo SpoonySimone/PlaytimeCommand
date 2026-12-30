@@ -1,9 +1,9 @@
 package me.spoony.playtimecommand.commands;
 
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import me.spoony.playtimecommand.PlaytimeCommand;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
@@ -38,7 +38,7 @@ public class TopCommand {
         // try to get page number from arguments, default to 1 if not provided
         int page = 1;
         try {
-            page = IntegerArgumentType.getInteger(context, "page");
+            page = IntegerArgument.getInteger(context, "page");
         } catch (IllegalArgumentException ignored) {}
 
         final int requestedPage = page;
