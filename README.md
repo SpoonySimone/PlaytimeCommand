@@ -26,6 +26,7 @@ The mod provides some unique features, such as:
 - `/playtime --top <page>` - See online players' playtime leaderboard
 - `/playtime --about` - See mod information
 - `/playtime --help` - See command usage
+- `/playtime --reload` - Reload configuration (OP/Console only)
 
 # Download
 You can download the mod on [Modrinth](https://modrinth.com/project/PlaytimeCommand).
