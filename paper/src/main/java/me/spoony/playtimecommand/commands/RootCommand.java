@@ -22,10 +22,19 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class RootCommand {
 
     private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> {
-        context.getSource().getSender().getServer().getOnlinePlayers()
+        CommandSender sender = context.getSource().getSender();
+
+        sender.getServer().getOnlinePlayers()
                 .stream()
                 .map(Player::getName)
                 .forEach(builder::suggest);
+
+        // TODO: revert this (check 30/12 commit) when dropping 26.2 support
+        // suggest a fake --reload player (which is a non-registered command)
+        if (sender instanceof ConsoleCommandSender || sender.isOp()) {
+            builder.suggest("--reload");
+        }
+
         return builder.buildFuture();
     };
 
@@ -44,9 +53,6 @@ public class RootCommand {
                                 .executes(AboutCommand::execute))
                         .then(Commands.literal("--help")
                                 .executes(HelpCommand::execute))
-                        .then(Commands.literal("--reload")
-                                .requires(source -> source.getSender() instanceof ConsoleCommandSender || source.getSender().isOp())
-                                .executes(ReloadCommand::execute))
                         .build(),
                 "See your playtime or other players' playtime"
         );
@@ -71,6 +77,16 @@ public class RootCommand {
 
         try {
             String playerName = StringArgumentType.getString(context, "player");
+
+            // intercept fake --reload player
+            if (playerName.equalsIgnoreCase("--reload")) {
+                if (!(sender instanceof ConsoleCommandSender) && !sender.isOp()) {
+                    sender.sendMessage(Component.text("You don't have permission to do that!").color(NamedTextColor.RED));
+                    return 0;
+                }
+
+                return ReloadCommand.execute(context);
+            }
 
             if (PlaytimeCommandPlugin.playerCache == null) {
                 sender.sendMessage(Component.text("Player cache is unavailable!").color(NamedTextColor.RED));

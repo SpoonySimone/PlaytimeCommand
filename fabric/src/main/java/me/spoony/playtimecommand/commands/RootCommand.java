@@ -85,9 +85,9 @@ public class RootCommand {
             String targetPlayerName;
 
             // intercept fake --reload player
-            if (playerName.equals("--reload")) {
+            if (playerName.equalsIgnoreCase("--reload")) {
                 if (!source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-                    source.sendFailure(Component.literal("You do not have permission to do this!"));
+                    source.sendFailure(Component.literal("You don't have permission to do that!"));
                     return 0;
                 }
 
