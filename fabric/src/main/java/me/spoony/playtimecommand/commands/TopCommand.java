@@ -25,7 +25,6 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class TopCommand {
     private static final Logger LOGGER = LoggerFactory.getLogger("Playtime Command");
 
-    private static final int LOADING_MESSAGE_DELAY_TICKS = 10;
     private static int loadingMessageTicks = 0;
     private static List<PlayerPlaytime> cachedPlayerList = null;
     private static final Map<UUID, Integer> offlinePlayerCache = new HashMap<>();
@@ -53,7 +52,7 @@ public class TopCommand {
         if (isCalculating) return 1;
 
         isCalculating = true;
-        loadingMessageTicks = LOADING_MESSAGE_DELAY_TICKS;
+        loadingMessageTicks = 10;
         List<PlayerPlaytime> snapshot = snapshotPlayerData(source);
         MinecraftServer server = source.getServer();
 
@@ -91,6 +90,18 @@ public class TopCommand {
         });
 
         return 1;
+    }
+
+    public static void onServerTick() {
+        if (!isCalculating || loadingMessageTicks <= 0) return;
+
+        loadingMessageTicks--;
+
+        if (loadingMessageTicks == 0) {
+            for (PendingRequest req : pendingRequests) {
+                req.source().sendSuccess(() -> Component.literal("Calculating playtime leaderboard...").withStyle(ChatFormatting.YELLOW), false);
+            }
+        }
     }
 
     private static List<PlayerPlaytime> snapshotPlayerData(CommandSourceStack source) {
@@ -153,19 +164,6 @@ public class TopCommand {
     public static void invalidateLeaderboardCache() {
         cachedPlayerList = null;
         lastCacheTime = 0;
-    }
-
-    public static void onServerTick() {
-        if (!isCalculating || loadingMessageTicks <= 0) return;
-
-        loadingMessageTicks--;
-
-        if (loadingMessageTicks == 0) {
-            for (PendingRequest req : pendingRequests) {
-                req.source().sendSuccess(() -> Component.literal("Calculating playtime leaderboard...")
-                        .withStyle(ChatFormatting.YELLOW), false);
-            }
-        }
     }
 
     private static Component buildLeaderboardPage(List<PlayerPlaytime> playerList, int page) {
