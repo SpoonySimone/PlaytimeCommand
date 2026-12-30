@@ -195,7 +195,7 @@ public class TopCommand {
         for (int i = startIndex; i < endIndex; i++) {
             PlayerPlaytime pp = playerList.get(i);
             int position = i + 1;
-            String formattedTime = formatPlaytime(pp.playtimeTicks());
+            String formattedTime = formatPlaytime(pp.playtimeTicks(), config.general.compactMode || config.leaderboard.leaderboardCompactMode);
 
             // remove period from playtime since its cleaner
             if (formattedTime.endsWith(".")) {

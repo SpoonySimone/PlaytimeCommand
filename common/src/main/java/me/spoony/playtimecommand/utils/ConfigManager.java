@@ -21,12 +21,14 @@ public class ConfigManager {
 
         public static class General {
             public boolean checkForUpdates = true;
+            public boolean compactMode = false;
         }
 
         public static class Leaderboard {
             public int playersPerPage = 10;
+            public boolean leaderboardCompactMode  = true;
+            public boolean includeOfflinePlayers = true;
             public long cacheDuration = 2000;
-            public boolean includeOfflinePlayers = false;
         }
     }
 

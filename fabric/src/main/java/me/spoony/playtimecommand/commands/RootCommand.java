@@ -21,6 +21,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import java.nio.file.Path;
 import java.util.UUID;
 
+import static me.spoony.playtimecommand.PlaytimeCommand.config;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class RootCommand {
@@ -130,7 +131,7 @@ public class RootCommand {
     }
 
     private static int printPlaytime(String playerName, int playtimeTicks, CommandSourceStack source, boolean isSelf) {
-        String formattedTime = formatPlaytime(playtimeTicks);
+        String formattedTime = formatPlaytime(playtimeTicks, config.general.compactMode);
 
         Component message = Component.empty()
                 .append(Component.literal(isSelf ? "Your playtime is " : playerName + "'s playtime is ")

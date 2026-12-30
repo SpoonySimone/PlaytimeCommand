@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
+import static me.spoony.playtimecommand.PlaytimeCommandPlugin.config;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class RootCommand {
@@ -115,7 +116,7 @@ public class RootCommand {
     }
 
     private static int printPlaytime(String playerName, int playtimeTicks, CommandSender source, boolean isSelf) {
-        String formattedTime = formatPlaytime(playtimeTicks);
+        String formattedTime = formatPlaytime(playtimeTicks, config.general.compactMode);
 
         Component message = Component.text()
                 .append(Component.text(isSelf ? "Your playtime is " : playerName + "'s playtime is ")

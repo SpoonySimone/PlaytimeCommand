@@ -5,6 +5,10 @@ import java.util.List;
 
 public class FormatPlaytime {
     public static String formatPlaytime(int ticks) {
+        return formatPlaytime(ticks, false);
+    }
+
+    public static String formatPlaytime(int ticks, boolean compactMode) {
         int totalSeconds = ticks / 20;
 
         int days = totalSeconds / 86400;
@@ -15,19 +19,19 @@ public class FormatPlaytime {
         List<String> components = new ArrayList<>(4);
 
         if (days > 0) {
-            components.add(days + (days == 1 ? " day" : " days"));
+            components.add(compactMode ? days + "d" : days + (days == 1 ? " day" : " days"));
         }
 
         if (hours > 0) {
-            components.add(hours + (hours == 1 ? " hour" : " hours"));
+            components.add(compactMode ? hours + "h" : hours + (hours == 1 ? " hour" : " hours"));
         }
 
         if (minutes > 0) {
-            components.add(minutes + (minutes == 1 ? " minute" : " minutes"));
+            components.add(compactMode ? minutes + "m" : minutes + (minutes == 1 ? " minute" : " minutes"));
         }
 
         if (seconds > 0 || components.isEmpty()) {
-            components.add(seconds + (seconds == 1 ? " second" : " seconds"));
+            components.add(compactMode ? seconds + "s" : seconds + (seconds == 1 ? " second" : " seconds"));
         }
 
         StringBuilder result = new StringBuilder();
