@@ -6,15 +6,18 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import me.spoony.playtimecommand.PlaytimeCommandPlugin;
+import me.spoony.playtimecommand.utils.MojangApi;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
 import java.util.UUID;
 
 import static me.spoony.playtimecommand.PlaytimeCommandPlugin.config;
@@ -97,20 +100,64 @@ public class RootCommand {
             UUID targetPlayerUUID = PlaytimeCommandPlugin.playerCache.getUUID(playerName);
 
             if (targetPlayerUUID == null) {
+                if (config.general.lookupMojangApi) {
+                    lookupMojangApi(playerName, sender);
+                    return 1;
+                }
+
                 sender.sendMessage(Component.text("Player '" + playerName + "' not found!").color(NamedTextColor.RED));
                 return 0;
             }
 
-            OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayer(targetPlayerUUID);
-
             String targetPlayerName = PlaytimeCommandPlugin.playerCache.getName(playerName);
-            int playtimeTicks = targetPlayer.getStatistic(Statistic.PLAY_ONE_MINUTE);
 
-            boolean isSelf = sender instanceof Player selfPlayer && selfPlayer.getUniqueId().equals(targetPlayerUUID);
-
-            return printPlaytime(targetPlayerName, playtimeTicks, sender, isSelf);
+            return getPlayerPlaytime(targetPlayerName, targetPlayerUUID, sender);
         } catch (Exception e) {
             sender.sendMessage(Component.text("An error occurred while executing the command!").color(NamedTextColor.RED));
+            return 0;
+        }
+    }
+
+    private static void lookupMojangApi(String playerName, CommandSender sender) {
+        MojangApi.lookupPlayer(playerName).whenComplete((profile, error) -> {
+            PlaytimeCommandPlugin plugin = PlaytimeCommandPlugin.getInstance();
+
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (error != null) {
+                    plugin.getLogger().warning("Mojang API lookup failed for '" + playerName + "': " + error.getMessage());
+                    sender.sendMessage(Component.text("Could not look up player. Please try again later.").color(NamedTextColor.RED));
+                    return;
+                }
+
+                if (profile == null) {
+                    sender.sendMessage(Component.text("Player '" + playerName + "' not found!").color(NamedTextColor.RED));
+                    return;
+                }
+
+                if (PlaytimeCommandPlugin.playerCache.recordPlayer(profile.name(), profile.uuid())) {
+                    try {
+                        PlaytimeCommandPlugin.playerCache.save();
+                    } catch (IOException e) {
+                        plugin.getLogger().severe("Failed to save player cache: " + e.getMessage());
+                    }
+                }
+
+                getPlayerPlaytime(profile.name(), profile.uuid(), sender);
+            });
+        });
+    }
+
+    private static int getPlayerPlaytime(String playerName, UUID playerUUID, CommandSender sender) {
+        try {
+            OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayer(playerUUID);
+            int playtimeTicks = targetPlayer.getStatistic(Statistic.PLAY_ONE_MINUTE);
+
+            boolean isSelf = sender instanceof Player selfPlayer && selfPlayer.getUniqueId().equals(playerUUID);
+
+            return printPlaytime(playerName, playtimeTicks, sender, isSelf);
+        } catch (Exception e) {
+            PlaytimeCommandPlugin.getInstance().getLogger().warning("Failed to retrieve playtime for '" + playerName + "': " + e.getMessage());
+            sender.sendMessage(Component.text("An error occurred while retrieving playtime!").color(NamedTextColor.RED));
             return 0;
         }
     }

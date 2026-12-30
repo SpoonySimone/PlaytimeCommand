@@ -21,6 +21,7 @@ public class ConfigManager {
 
         public static class General {
             public boolean checkForUpdates = true;
+            public boolean lookupMojangApi = true;
             public boolean compactMode = false;
         }
 

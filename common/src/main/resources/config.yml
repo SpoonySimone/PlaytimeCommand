@@ -6,6 +6,11 @@ general:
   # This does not send any personally identifiable information; it simply retrieves the latest version number from GitHub.
   checkForUpdates: true
 
+  # Whether unknown player names should be looked up using Mojang's API (recommended).
+  # Only Java Edition profiles are supported.
+  # DISABLE THIS IF YOUR SERVER IS RUNNING IN OFFLINE MODE OR DOESN'T USE OFFICIAL ONLINE UUIDs
+  lookupMojangApi: true
+
   # Use shortened time units (e.g. 1d, 2h and 30m instead of 1 day, 2 hours and 30 minutes).
   # Applies to both individual player queries and leaderboard.
   compactMode: false

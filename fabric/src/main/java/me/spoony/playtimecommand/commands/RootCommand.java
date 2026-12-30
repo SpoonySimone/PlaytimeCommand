@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import me.spoony.playtimecommand.PlaytimeCommand;
+import me.spoony.playtimecommand.utils.MojangApi;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,7 +18,10 @@ import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.Stats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.storage.LevelResource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.UUID;
 
@@ -25,6 +29,7 @@ import static me.spoony.playtimecommand.PlaytimeCommand.config;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class RootCommand {
+    private static final Logger LOGGER = LoggerFactory.getLogger("Playtime Command");
 
     // only suggest online players
     private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = SuggestionProviders.serverOnly(
@@ -82,8 +87,6 @@ public class RootCommand {
 
         try {
             String playerName = StringArgument.getString(context, "player");
-            int playtimeTicks;
-            String targetPlayerName;
 
             // intercept fake --reload player
             if (playerName.equalsIgnoreCase("--reload")) {
@@ -103,29 +106,74 @@ public class RootCommand {
             UUID targetPlayerUUID = PlaytimeCommand.playerCache.getUUID(playerName);
 
             if (targetPlayerUUID == null) {
+                if (config.general.lookupMojangApi) {
+                    lookupMojangApi(playerName, source);
+                    return 1;
+                }
+
                 source.sendFailure(Component.literal("Player '" + playerName + "' not found!"));
                 return 0;
             }
 
-            ServerPlayer targetPlayer = source.getServer().getPlayerList().getPlayer(targetPlayerUUID);
+            String targetPlayerName = PlaytimeCommand.playerCache.getName(playerName);
 
-            if (targetPlayer != null) { // if they're online use up-to-date stats without reading the stats file
-                playtimeTicks = targetPlayer.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
-                // atm targetPlayerName is set to the argument username, so we replace with online name
-                targetPlayerName = targetPlayer.getScoreboardName();
-            } else {
-                Path statsPath = source.getServer().getWorldPath(LevelResource.PLAYER_STATS_DIR).resolve(targetPlayerUUID + ".json");
-                ServerStatsCounter statsFile = new ServerStatsCounter(source.getServer(), statsPath);
-                playtimeTicks = statsFile.getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
-                // atm targetPlayerName is set to the argument username, so we replace with whatever we got in db
-                targetPlayerName = PlaytimeCommand.playerCache.getName(playerName);
-            }
-
-            boolean isSelf = source.getPlayer() != null && source.getPlayer().getUUID().equals(targetPlayerUUID);
-
-            return printPlaytime(targetPlayerName, playtimeTicks , source, isSelf);
+            return getPlayerPlaytime(targetPlayerName, targetPlayerUUID, source);
         } catch (Exception e) {
             source.sendFailure(Component.literal("An error occurred while executing the command!"));
+            return 0;
+        }
+    }
+
+    private static void lookupMojangApi(String playerName, CommandSourceStack source) {
+        MojangApi.lookupPlayer(playerName).whenComplete((profile, error) -> {
+            source.getServer().execute(() -> {
+                if (error != null) {
+                    LOGGER.error("[Playtime Command] Mojang API lookup failed for '{}'", playerName, error);
+                    source.sendFailure(Component.literal("Could not look up player. Please try again later."));
+                    return;
+                }
+
+                if (profile == null) {
+                    source.sendFailure(Component.literal("Player '" + playerName + "' not found!"));
+                    return;
+                }
+
+                if (PlaytimeCommand.playerCache.recordPlayer(profile.name(), profile.uuid())) {
+                    try {
+                        PlaytimeCommand.playerCache.save();
+                    } catch (IOException e) {
+                        LOGGER.error("[Playtime Command] Failed to save player cache", e);
+                    }
+                }
+
+                getPlayerPlaytime(profile.name(), profile.uuid(), source);
+            });
+        });
+    }
+
+    private static int getPlayerPlaytime(String playerName, UUID playerUUID, CommandSourceStack source) {
+        try {
+            int playtimeTicks;
+            String targetPlayerName = playerName;
+
+            ServerPlayer targetPlayer = source.getServer().getPlayerList().getPlayer(playerUUID);
+
+            if (targetPlayer != null) {
+                playtimeTicks = targetPlayer.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
+                targetPlayerName = targetPlayer.getScoreboardName();
+            } else {
+                Path statsPath = source.getServer().getWorldPath(LevelResource.PLAYER_STATS_DIR).resolve(playerUUID + ".json");
+
+                ServerStatsCounter statsFile = new ServerStatsCounter(source.getServer(), statsPath);
+                playtimeTicks = statsFile.getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
+            }
+
+            boolean isSelf = source.getPlayer() != null && source.getPlayer().getUUID().equals(playerUUID);
+
+            return printPlaytime(targetPlayerName, playtimeTicks, source, isSelf);
+        } catch (Exception e) {
+            LOGGER.error("[Playtime Command] Failed to retrieve playtime for '{}'", playerName, e);
+            source.sendFailure(Component.literal("An error occurred while retrieving player playtime!"));
             return 0;
         }
     }

@@ -60,6 +60,7 @@ public class TopCommand {
         CompletableFuture.runAsync(() -> {
             try {
                 List<PlayerPlaytime> sorted = snapshot.stream()
+                        .filter(player -> player.playtimeTicks() > 0)
                         .sorted(Comparator.comparingInt(PlayerPlaytime::playtimeTicks).reversed())
                         .toList();
                 server.execute(() -> {
