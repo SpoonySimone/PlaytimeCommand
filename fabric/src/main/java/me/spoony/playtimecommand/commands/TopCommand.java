@@ -25,7 +25,8 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class TopCommand {
     private static final Logger LOGGER = LoggerFactory.getLogger("Playtime Command");
 
-    private static final long LOADING_MESSAGE_DELAY_MS = 500;
+    private static final int LOADING_MESSAGE_DELAY_TICKS = 10;
+    private static int loadingMessageTicks = 0;
     private static List<PlayerPlaytime> cachedPlayerList = null;
     private static final Map<UUID, Integer> offlinePlayerCache = new HashMap<>();
     private static long lastCacheTime = 0;
@@ -51,25 +52,10 @@ public class TopCommand {
         pendingRequests.add(new PendingRequest(source, requestedPage));
         if (isCalculating) return 1;
 
-        // send loading message if it has been more than a sec
         isCalculating = true;
+        loadingMessageTicks = LOADING_MESSAGE_DELAY_TICKS;
         List<PlayerPlaytime> snapshot = snapshotPlayerData(source);
         MinecraftServer server = source.getServer();
-
-        CompletableFuture.runAsync(() -> {
-            try {
-                Thread.sleep(LOADING_MESSAGE_DELAY_MS);
-                if (isCalculating) {
-                    server.execute(() -> {
-                        for (PendingRequest req : pendingRequests) {
-                            req.source().sendSuccess(() -> Component.literal("Calculating playtime leaderboard...").withStyle(ChatFormatting.YELLOW), false);
-                        }
-                    });
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        });
 
         // calculate leaderboard asynchronously
         CompletableFuture.runAsync(() -> {
@@ -81,6 +67,8 @@ public class TopCommand {
                     cachedPlayerList = sorted;
                     lastCacheTime = System.currentTimeMillis();
                     isCalculating = false;
+                    loadingMessageTicks = 0;
+
                     List<PendingRequest> toServe = new ArrayList<>(pendingRequests);
                     pendingRequests.clear();
                     for (PendingRequest req : toServe) {
@@ -92,6 +80,8 @@ public class TopCommand {
                 LOGGER.error("Error calculating leaderboard", e);
                 server.execute(() -> {
                     isCalculating = false;
+                    loadingMessageTicks = 0;
+
                     for (PendingRequest req : pendingRequests) {
                         req.source().sendFailure(Component.literal("An error occurred while calculating the leaderboard!"));
                     }
@@ -163,6 +153,19 @@ public class TopCommand {
     public static void invalidateLeaderboardCache() {
         cachedPlayerList = null;
         lastCacheTime = 0;
+    }
+
+    public static void onServerTick() {
+        if (!isCalculating || loadingMessageTicks <= 0) return;
+
+        loadingMessageTicks--;
+
+        if (loadingMessageTicks == 0) {
+            for (PendingRequest req : pendingRequests) {
+                req.source().sendSuccess(() -> Component.literal("Calculating playtime leaderboard...")
+                        .withStyle(ChatFormatting.YELLOW), false);
+            }
+        }
     }
 
     private static Component buildLeaderboardPage(List<PlayerPlaytime> playerList, int page) {

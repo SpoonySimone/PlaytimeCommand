@@ -26,7 +26,6 @@ import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 public class TopCommand {
     private static final Logger LOGGER = LoggerFactory.getLogger(TopCommand.class);
 
-    private static final long LOADING_MESSAGE_DELAY_MS = 500;
     private static List<PlayerPlaytime> cachedPlayerList = null;
     private static final Map<UUID, Integer> offlinePlayerCache = new HashMap<>();
     private static long lastCacheTime = 0;
@@ -51,24 +50,21 @@ public class TopCommand {
         pendingRequests.add(new PendingRequest(sender, requestedPage));
         if (isCalculating) return 1;
 
-        // send loading message if it has been more than a sec
         isCalculating = true;
         List<PlayerPlaytime> snapshot = snapshotPlayerData(sender);
 
-        CompletableFuture.runAsync(() -> {
-            try {
-                Thread.sleep(LOADING_MESSAGE_DELAY_MS);
-                if (isCalculating) {
-                    Bukkit.getScheduler().runTask(PlaytimeCommandPlugin.getInstance(), () -> {
+        // send loading message if calculation takes longer than 10 ticks
+        Bukkit.getScheduler().runTaskLater(
+                PlaytimeCommandPlugin.getInstance(),
+                () -> {
+                    if (isCalculating) {
                         for (PendingRequest req : pendingRequests) {
                             req.sender().sendMessage(Component.text("Calculating playtime leaderboard...").color(NamedTextColor.YELLOW));
                         }
-                    });
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        });
+                    }
+                },
+                10L
+        );
 
         // calculate leaderboard asynchronously
         CompletableFuture.runAsync(() -> {

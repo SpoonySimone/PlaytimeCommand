@@ -9,6 +9,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,6 +82,7 @@ public class PlaytimeCommand implements ModInitializer {
         }
 
         CommandRegistrationCallback.EVENT.register(RootCommand::register);
+        ServerTickEvents.END_SERVER_TICK.register(server -> TopCommand.onServerTick());
         LOGGER.info("[Playtime Command] Registered command");
 
         CompletableFuture.runAsync(() -> {
