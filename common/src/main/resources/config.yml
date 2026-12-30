@@ -1,0 +1,30 @@
+# ╔═════════════════════════════╗
+# ║           General           ║
+# ╚═════════════════════════════╝
+general:
+  # Whether PlaytimeCommand should check for updates on server startup (recommended).
+  # This does not send any personally identifiable information; it simply retrieves the latest version number from GitHub.
+  checkForUpdates: true
+
+  # Use shortened time units (e.g. 1d, 2h and 30m instead of 1 day, 2 hours and 30 minutes).
+  # Applies to both individual player queries and leaderboard.
+  compactMode: false
+
+# ╔═════════════════════════════╗
+# ║         Leaderboard         ║
+# ╚═════════════════════════════╝
+leaderboard:
+  # Number of players to display on each leaderboard page.
+  playersPerPage: 10
+
+  # Use shortened time units (e.g. 1d, 2h and 30m instead of 1 day, 2 hours and 30 minutes).
+  # Applies exclusively to the leaderboard (does not affect individual player queries).
+  leaderboardCompactMode: true
+
+  # Whether offline players should be included in the leaderboard.
+  includeOfflinePlayers: true
+
+  # Cache duration (in milliseconds) for online players' playtime.
+  # Offline players' playtime is cached until the server is restarted.
+  # Set to '0' to disable caching
+  cacheDuration: 2000

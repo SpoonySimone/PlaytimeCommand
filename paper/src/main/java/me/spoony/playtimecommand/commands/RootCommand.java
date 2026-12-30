@@ -5,23 +5,37 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.spoony.playtimecommand.PlaytimeCommandPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.UUID;
+
+import static me.spoony.playtimecommand.PlaytimeCommandPlugin.config;
 import static me.spoony.playtimecommand.utils.FormatPlaytime.formatPlaytime;
 
 public class RootCommand {
 
     private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYERS = (context, builder) -> {
-        context.getSource().getSender().getServer().getOnlinePlayers()
+        CommandSender sender = context.getSource().getSender();
+
+        sender.getServer().getOnlinePlayers()
                 .stream()
                 .map(Player::getName)
                 .forEach(builder::suggest);
+
+        // TODO: revert this (check 30/12 commit) when dropping 26.2 support
+        // suggest a fake --reload player (which is a non-registered command)
+        if (sender instanceof ConsoleCommandSender || sender.isOp()) {
+            builder.suggest("--reload");
+        }
+
         return builder.buildFuture();
     };
 
@@ -53,7 +67,10 @@ public class RootCommand {
             return 0;
         }
 
-        return printPlaytime(player, sender, true);
+        int playtimeTicks = player.getStatistic(Statistic.PLAY_ONE_MINUTE);
+        String playerName = player.getName();
+
+        return printPlaytime(playerName, playtimeTicks, sender, true);
     }
 
     private static int executeOtherPlayer(CommandContext<CommandSourceStack> context) {
@@ -61,27 +78,48 @@ public class RootCommand {
 
         try {
             String playerName = StringArgumentType.getString(context, "player");
-            OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayerIfCached(playerName);
 
-            if (targetPlayer == null) {
+            // intercept fake --reload player
+            if (playerName.equalsIgnoreCase("--reload")) {
+                if (!(sender instanceof ConsoleCommandSender) && !sender.isOp()) {
+                    sender.sendMessage(Component.text("You don't have permission to do that!").color(NamedTextColor.RED));
+                    return 0;
+                }
+
+                return ReloadCommand.execute(context);
+            }
+
+            if (PlaytimeCommandPlugin.playerCache == null) {
+                sender.sendMessage(Component.text("Player cache is unavailable!").color(NamedTextColor.RED));
+                return 0;
+            }
+
+            UUID targetPlayerUUID = PlaytimeCommandPlugin.playerCache.getUUID(playerName);
+
+            if (targetPlayerUUID == null) {
                 sender.sendMessage(Component.text("Player '" + playerName + "' not found!").color(NamedTextColor.RED));
                 return 0;
             }
 
-            boolean isSelf = (sender instanceof Player selfPlayer) && selfPlayer.equals(targetPlayer);
-            return printPlaytime(targetPlayer, sender, isSelf);
+            OfflinePlayer targetPlayer = sender.getServer().getOfflinePlayer(targetPlayerUUID);
+
+            String targetPlayerName = PlaytimeCommandPlugin.playerCache.getName(playerName);
+            int playtimeTicks = targetPlayer.getStatistic(Statistic.PLAY_ONE_MINUTE);
+
+            boolean isSelf = sender instanceof Player selfPlayer && selfPlayer.getUniqueId().equals(targetPlayerUUID);
+
+            return printPlaytime(targetPlayerName, playtimeTicks, sender, isSelf);
         } catch (Exception e) {
             sender.sendMessage(Component.text("An error occurred while executing the command!").color(NamedTextColor.RED));
             return 0;
         }
     }
 
-    private static int printPlaytime(OfflinePlayer player, CommandSender source, boolean isSelf) {
-        int playtimeTicks = player.getStatistic(Statistic.PLAY_ONE_MINUTE);
-        String formattedTime = formatPlaytime(playtimeTicks);
+    private static int printPlaytime(String playerName, int playtimeTicks, CommandSender source, boolean isSelf) {
+        String formattedTime = formatPlaytime(playtimeTicks, config.general.compactMode);
 
         Component message = Component.text()
-                .append(Component.text(isSelf ? "Your playtime is " : player.getName() + "'s playtime is ")
+                .append(Component.text(isSelf ? "Your playtime is " : playerName + "'s playtime is ")
                         .color(NamedTextColor.GOLD))
                 .append(Component.text(formattedTime)
                         .color(NamedTextColor.GOLD)

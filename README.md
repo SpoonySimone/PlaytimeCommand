@@ -3,7 +3,7 @@
 Playtime Command is a very simple mod that lets you see your own or other online players' playtime.
 
 The mod provides some unique features, such as:
-- **Plug and play**: Requires zero configuration, in fact there isn't even one!
+- **Plug and play**: Requires zero configuration to get started, with extensive configuration available!
 - **Accurate playtime**: This mod uses the same playtime that's tracked by Minecraft itself, ensuring accurate data without relying on other methods!
 - **Playtime leaderboard**: Create a leaderboard which shows your most active online players!
 - **Full Geyser support**: Use Playtime Command with Minecraft Bedrock usernames just like you would with Minecraft Java usernames!
@@ -28,7 +28,7 @@ The mod provides some unique features, such as:
 - `/playtime --help` - See command usage
 
 # Download
-You can download the mod [here](https://modrinth.com/project/PlaytimeCommand).
+You can download the mod on [Modrinth](https://modrinth.com/project/PlaytimeCommand).
 
 # Development
 > [!WARNING]
