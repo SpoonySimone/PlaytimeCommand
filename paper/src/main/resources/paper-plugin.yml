@@ -5,4 +5,3 @@ api-version: '26.1.2'
 description: See users' playtime with a simple command!
 authors:
   - SpoonySimone
-folia-supported: true
